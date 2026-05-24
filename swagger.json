@@ -1,0 +1,45 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "RealState-X API",
+    "version": "1.0.0",
+    "description": "Emlak Sistem Analizi Projesi JWT Destekli API Dokümanı"
+  },
+  "servers": [{ "url": "http://localhost:3000" }],
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "summary": "Yeni kullanıcı kaydı oluşturur",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object" } } }
+        },
+        "responses": { "201": { "description": "Başarılı" } }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Kullanıcı girişi yapar ve JWT Token döner",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object" } } }
+        },
+        "responses": { "200": { "description": "Başarılı" } }
+      }
+    },
+    "/api/ilanlar": {
+      "get": {
+        "summary": "Sadece giriş yapan kullanıcının ilanlarını listeler ve arar",
+        "responses": { "200": { "description": "Başarılı" } }
+      },
+      "post": {
+        "summary": "Giriş yapan kullanıcıya özel yeni ilan ekler",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object" } } }
+        },
+        "responses": { "201": { "description": "Başarılı" } }
+      }
+    }
+  }
+}

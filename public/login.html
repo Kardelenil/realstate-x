@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>RealState-X - Giriş Yap</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f4; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .box { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); width: 300px; }
+        input, button { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }
+        button { background: #3498db; color: white; border: none; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2>RealState-X Giriş</h2>
+    <form id="loginForm">
+        <input type="email" id="email" placeholder="E-posta" required>
+        <input type="password" id="sifre" placeholder="Şifre" required>
+        <button type="submit">Giriş Yap</button>
+    </form>
+    <p style="text-align: center; font-size: 14px;"><a href="register.html">Hesap Oluştur</a></p>
+</div>
+<script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: document.getElementById('email').value,
+                sifre: document.getElementById('sifre').value
+            })
+        });
+        const data = await res.json();
+        if(res.ok) {
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('userEmail', data.email);
+            window.location.href = 'index.html';
+        } else {
+            alert('Hata: ' + data.error);
+        }
+    });
+</script>
+</body>
+</html>

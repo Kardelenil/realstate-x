@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>RealState-X Yönetim Paneli</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; background: #f4f4f4; }
+        .container { max-width: 900px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        form { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        input, select, button { padding: 8px; font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #2c3e50; color: white; }
+        .btn-delete { background: #e74c3c; color: white; border: none; cursor: pointer; padding: 5px 10px; }
+        .btn-edit { background: #f39c12; color: white; border: none; cursor: pointer; padding: 5px 10px; }
+        .header-area { display: flex; justify-content: space-between; align-items: center; }
+        .logout-btn { background: #95a5a6; color: white; border: none; padding: 5px 10px; cursor: pointer; }
+        .status-badge { padding: 3px 7px; border-radius: 4px; color: white; font-size: 12px; font-weight: bold; }
+        .status-aktif { background-color: #2ecc71; }
+        .status-pasif { background-color: #e67e22; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header-area">
+        <h2>RealState-X Emlak İlan Yönetimi</h2>
+        <div>
+            <span id="userSpan" style="font-weight: bold; color: #2980b9; margin-right: 10px;"></span>
+            <button class="logout-btn" onclick="cikisYap()">Çıkış Yap</button>
+        </div>
+    </div>
+    <hr>
+    <input type="text" id="searchInput" placeholder="İlanlarımda ara..." oninput="ilanlariGetir()">
+    <br><br>
+    
+    <form id="ilanForm">
+        <input type="hidden" id="ilanId">
+        <input type="text" id="baslik" placeholder="İlan Başlığı" required>
+        <input type="number" id="fiyat" placeholder="Fiyat (TL)" required>
+        <input type="text" id="sehir" placeholder="Şehir" required>
+        <select id="tip">
+            <option value="Satılık">Satılık</option>
+            <option value="Kiralık">Kiralık</option>
+        </select>
+        <select id="durum">
+            <option value="Aktif">Aktif (Yayında)</option>
+            <option value="Pasif">Pasif (Arşivde)</option>
+        </select>
+        <button type="submit" id="submitBtn">Ekle</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Başlık</th>
+                <th>Fiyat</th>
+                <th>Şehir</th>
+                <th>Tip</th>
+                <th>Durum</th>
+                <th>İşlemler</th>
+            </tr>
+        </thead>
+        <tbody id="ilanListesi"></tbody>
+    </table>
+</div>
+
+<script>
+    const apiUrl = '/api/ilanlar';
+
+    if (!localStorage.getItem('token')) {
+        window.location.href = 'login.html';
+    } else {
+        document.getElementById('userSpan').innerText = localStorage.getItem('userEmail');
+        document.addEventListener("DOMContentLoaded", ilanlariGetir);
+    }
+
+    function cikisYap() {
+        localStorage.clear();
+        window.location.href = 'login.html';
+    }
+
+    async function authenticatedFetch(url, options = {}) {
+        options.headers = {
+            ...options.headers,
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+        };
+        const res = await fetch(url, options);
+        if (res.status === 401) cikisYap();
+        return res;
+    }
+
+    async function ilanlariGetir() {
+        const search = document.getElementById('searchInput').value;
+        const res = await authenticatedFetch(`${apiUrl}?search=${search}`);
+        const ilanlar = await res.json();
+        const liste = document.getElementById('ilanListesi');
+        liste.innerHTML = '';
+        
+        if(Array.isArray(ilanlar)) {
+            ilanlar.forEach(ilan => {
+                const badgeClass = ilan.durum === 'Aktif' ? 'status-aktif' : 'status-pasif';
+                liste.innerHTML += `
+                    <tr>
+                        <td>${ilan.baslik}</td>
+                        <td>${ilan.fiyat} TL</td>
+                        <td>${ilan.sehir}</td>
+                        <td>${ilan.tip}</td>
+                        <td><span class="status-badge ${badgeClass}">${ilan.durum}</span></td>
+                        <td>
+                            <button class="btn-edit" onclick="formuDoldur(${ilan.id}, '${ilan.baslik}', ${ilan.fiyat}, '${ilan.sehir}', '${ilan.tip}', '${ilan.durum}')">Düzenle</button>
+                            <button class="btn-delete" onclick="ilanSil(${ilan.id})">Sil</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+    }
+
+    document.getElementById('ilanForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('ilanId').value;
+        const data = {
+            baslik: document.getElementById('baslik').value,
+            fiyat: parseFloat(document.getElementById('fiyat').value),
+            sehir: document.getElementById('sehir').value,
+            tip: document.getElementById('tip').value,
+            durum: document.getElementById('durum').value
+        };
+        let method = id ? 'PUT' : 'POST';
+        let url = id ? `${apiUrl}/${id}` : apiUrl;
+
+        const res = await authenticatedFetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        if(res.ok) {
+            document.getElementById('ilanForm').reset();
+            document.getElementById('ilanId').value = '';
+            document.getElementById('submitBtn').innerText = 'Ekle';
+            ilanlariGetir();
+        } else {
+            const errData = await res.json();
+            alert('Hata: ' + errData.error);
+        }
+    });
+
+    function formuDoldur(id, baslik, fiyat, sehir, tip, durum) {
+        document.getElementById('ilanId').value = id;
+        document.getElementById('baslik').value = baslik;
+        document.getElementById('fiyat').value = fiyat;
+        document.getElementById('sehir').value = sehir;
+        document.getElementById('tip').value = tip;
+        document.getElementById('durum').value = durum;
+        document.getElementById('submitBtn').innerText = 'Güncelle';
+    }
+
+    async function ilanSil(id) {
+        if(confirm("Bu ilanı silmek istediğinize emin misiniz?")) {
+            const res = await authenticatedFetch(`${apiUrl}/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                ilanlariGetir();
+            } else {
+                const errData = await res.json();
+                alert('Hata: ' + errData.error);
+            }
+        }
+    }
+</script>
+</body>
+</html>

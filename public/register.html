@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>RealState-X - Kayıt Ol</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f4; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .box { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); width: 300px; }
+        input, button { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }
+        button { background: #2ecc71; color: white; border: none; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2>RealState-X Kayıt</h2>
+    <form id="regForm">
+        <input type="email" id="email" placeholder="E-posta Adresi" required>
+        <input type="password" id="sifre" placeholder="Şifre" required>
+        <button type="submit">Kayıt Ol</button>
+    </form>
+    <p style="text-align: center; font-size: 14px;"><a href="login.html">Giriş Yap</a></p>
+</div>
+<script>
+    document.getElementById('regForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: document.getElementById('email').value,
+                sifre: document.getElementById('sifre').value
+            })
+        });
+        const data = await res.json();
+        if(res.ok) {
+            alert('Kayıt başarılı!');
+            window.location.href = 'login.html';
+        } else {
+            alert('Hata: ' + data.error);
+        }
+    });
+</script>
+</body>
+</html>
